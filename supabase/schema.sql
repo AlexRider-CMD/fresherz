@@ -252,9 +252,23 @@ for delete to authenticated using (
   and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
 );
 
--- Enable realtime for chat and feed tables where not already enabled.
-do $$
-begin
+-- Enable realtime for feed, group chat and private admin conversations.
+do $ begin
+  alter publication supabase_realtime add table public.posts;
+exception when duplicate_object then null;
+end $;
+
+do $ begin
   alter publication supabase_realtime add table public.group_messages;
 exception when duplicate_object then null;
-end $$;
+end $;
+
+do $ begin
+  alter publication supabase_realtime add table public.admin_messages;
+exception when duplicate_object then null;
+end $;
+
+do $ begin
+  alter publication supabase_realtime add table public.admin_conversations;
+exception when duplicate_object then null;
+end $;
