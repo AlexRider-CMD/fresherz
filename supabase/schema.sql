@@ -113,8 +113,13 @@ alter table public.group_messages enable row level security;
 alter table public.admin_conversations enable row level security;
 alter table public.admin_messages enable row level security;
 
+drop policy if exists "profiles visible to active community" on public.profiles;
 create policy "profiles visible to active community" on public.profiles
-for select to authenticated using (public.is_active_member() and (is_banned = false or id = auth.uid() or public.is_admin()));
+for select to authenticated using (
+  id = auth.uid()
+  or (public.is_active_member() and is_banned = false)
+  or public.is_admin()
+);
 create or replace function public.protect_profile_privileges()
 returns trigger language plpgsql security definer
 set search_path = public
