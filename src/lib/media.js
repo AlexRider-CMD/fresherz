@@ -19,5 +19,5 @@ export async function compressImage(file, maxBytes = 100 * 1024) {
 }
 
 export function initials(name = "Fresher") {
-  return name.trim().split(/\\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "F";
+  return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "F";
 }
