@@ -115,15 +115,28 @@ alter table public.admin_messages enable row level security;
 
 create policy "profiles visible to active community" on public.profiles
 for select to authenticated using (public.is_active_member() and (is_banned = false or id = auth.uid() or public.is_admin()));
-create policy "members update own profile fields" on public.profiles
+create or replace function public.protect_profile_privileges()
+returns trigger language plpgsql security definer
+set search_path = public
+as $
+begin
+  if auth.uid() = old.id and not public.is_admin() then
+    new.role := old.role;
+    new.is_banned := old.is_banned;
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$;
+
+drop trigger if exists protect_profile_privileges on public.profiles;
+create trigger protect_profile_privileges
+before update on public.profiles
+for each row execute procedure public.protect_profile_privileges();
+
+create policy "members update own profile or admin updates any" on public.profiles
 for update to authenticated using (id = auth.uid() or public.is_admin())
-with check (
-  public.is_admin() or (
-    id = auth.uid()
-    and role = (select p.role from public.profiles p where p.id = auth.uid())
-    and is_banned = (select p.is_banned from public.profiles p where p.id = auth.uid())
-  )
-);
+with check (id = auth.uid() or public.is_admin());
 create policy "profiles admin insert" on public.profiles for insert to authenticated with check (public.is_admin());
 
 create policy "active members read posts" on public.posts for select to authenticated using (public.is_active_member());
